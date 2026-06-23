@@ -1,0 +1,8 @@
+# Generated at runtime by the Control Room — safe to delete anytime.
+/projects/
+/server.log
+/.agent1_port
+/last_project.txt
+
+# This session's local Claude Code permissions (not part of the product)
+/.claude/

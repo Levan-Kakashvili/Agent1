@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agent1 · Control Room</title>
+<style>
+  :root{
+    --bg:#070b18; --bg2:#0c1430; --panel:#0f1a3a; --panel2:#13224a;
+    --ink:#eaf2ff; --dim:#8ea3cf; --line:#23386e;
+    --accent:#5ad1ff; --accent2:#7c5cff; --good:#39e6a8; --warn:#ffcf5a; --bad:#ff6b8b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+    color:var(--ink); background:radial-gradient(1200px 700px at 70% -10%,#162a63 0%,var(--bg2) 45%,var(--bg) 100%);
+    overflow-x:hidden;
+  }
+  /* falling snow */
+  #snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .flake{position:absolute;top:-12px;color:#cfe3ff;opacity:.5;animation:fall linear infinite}
+  @keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}
+  /* aurora glow */
+  body::before{content:"";position:fixed;inset:-20% -20% auto -20%;height:60%;z-index:0;
+    background:radial-gradient(closest-side,rgba(124,92,255,.18),transparent 70%),
+               radial-gradient(closest-side,rgba(90,209,255,.16),transparent 70%);
+    filter:blur(30px);animation:drift 18s ease-in-out infinite alternate}
+  @keyframes drift{from{transform:translateX(-6%)}to{transform:translateX(6%)}}
+
+  .wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:22px 20px 60px}
+  header.top{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .logo{font-size:30px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+  .title{font-size:20px;font-weight:800;letter-spacing:.5px}
+  .title small{display:block;font-size:12px;font-weight:500;color:var(--dim);letter-spacing:2px;text-transform:uppercase}
+  .live{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
+  .dot{width:9px;height:9px;border-radius:50%;background:#445;box-shadow:0 0 0 0 rgba(57,230,168,.5)}
+  .dot.on{background:var(--good);animation:pulse 1.6s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(57,230,168,.5)}70%{box-shadow:0 0 0 9px rgba(57,230,168,0)}100%{box-shadow:0 0 0 0 rgba(57,230,168,0)}}
+
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+    border-radius:16px;padding:18px;box-shadow:0 16px 40px rgba(0,0,0,.35)}
+  .muted{color:var(--dim)}
+
+  /* ---------- launch view ---------- */
+  #launch{max-width:760px;margin:4vh auto 0}
+  #launch h1{font-size:24px;margin:0 0 4px}
+  #launch p.sub{margin:0 0 18px;color:var(--dim)}
+  .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .tab{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:#0d1730;
+    color:var(--dim);cursor:pointer;font-size:13px;transition:.15s}
+  .tab.active{background:linear-gradient(180deg,var(--accent2),#5a3cff);color:#fff;border-color:transparent;box-shadow:0 6px 18px rgba(124,92,255,.4)}
+  .field{margin:12px 0}
+  label{display:block;font-size:12px;color:var(--dim);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px}
+  textarea,input[type=text]{width:100%;background:#0a1228;border:1px solid var(--line);color:var(--ink);
+    border-radius:11px;padding:12px 13px;font-size:14px;font-family:inherit;outline:none}
+  textarea{min-height:150px;resize:vertical;line-height:1.5}
+  textarea:focus,input:focus{border-color:var(--accent)}
+  .hint{font-size:12px;color:var(--dim);margin-top:6px}
+  .btn{display:inline-flex;align-items:center;gap:8px;border:none;cursor:pointer;border-radius:12px;
+    padding:13px 22px;font-size:15px;font-weight:700;color:#06121f;
+    background:linear-gradient(180deg,#7af0ff,var(--accent));box-shadow:0 10px 26px rgba(90,209,255,.35);transition:.15s}
+  .btn:hover{transform:translateY(-1px)}
+  .btn[disabled]{opacity:.5;cursor:not-allowed;transform:none}
+  .btn.ghost{background:#16224a;color:var(--ink);box-shadow:none;border:1px solid var(--line)}
+  .btn.danger{background:linear-gradient(180deg,#ff8aa3,var(--bad));color:#1a0510}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
+  .err{color:var(--bad);font-size:13px;margin-top:10px;min-height:16px}
+
+  .projects{margin-top:22px}
+  .projects h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);margin:0 0 10px}
+  .plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+  .pcard{background:#0c1530;border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;transition:.15s}
+  .pcard:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .pcard .pn{font-weight:700}
+  .pcard .pm{font-size:11px;color:var(--dim);margin-top:2px}
+  .mini{height:6px;border-radius:6px;background:#0a1228;overflow:hidden;margin-top:8px}
+  .mini > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--good))}
+  .badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:20px;background:#10306a;color:var(--accent);margin-top:6px}
+  .badge.done{background:#0c3a2a;color:var(--good)}
+  .badge.interrupted{background:#3a2a0c;color:var(--warn)}
+  .badge.running{background:#0c2c3a;color:var(--accent)}
+  .pcard .ppath{font-size:10.5px;color:#6f83b3;margin-top:6px;word-break:break-all;font-family:ui-monospace,Consolas,monospace}
+  .pcard .ptime{font-size:11px;color:var(--dim);margin-top:4px}
+  .continue-card{display:flex;align-items:center;gap:14px;background:linear-gradient(90deg,#10306a,#13224a);
+    border:1px solid var(--accent);border-radius:14px;padding:14px 16px;margin:0 0 18px}
+  .continue-card .cc-em{font-size:26px}
+  .continue-card .cc-t{font-weight:800}
+  .continue-card .cc-s{font-size:12px;color:var(--dim);margin-top:2px;word-break:break-all}
+  .continue-card .sp{flex:1}
+  .file-warn{display:none;background:linear-gradient(90deg,#3a0f1c,#5a1430);border:1px solid var(--bad);
+    border-radius:14px;padding:16px 18px;margin-bottom:18px;line-height:1.5}
+  .file-warn.show{display:block}
+  .file-warn b{color:#ffd0da}
+
+  /* ---------- dashboard ---------- */
+  #dash{display:none}
+  .hero{display:grid;grid-template-columns:1.4fr .9fr;gap:16px;margin-bottom:16px}
+  @media(max-width:820px){.hero{grid-template-columns:1fr}}
+  .pname{font-size:22px;font-weight:800}
+  .pgoal{color:var(--dim);font-size:13px;margin-top:4px;line-height:1.5}
+  .phase-chip{display:inline-flex;align-items:center;gap:7px;background:#10306a;color:var(--accent);
+    padding:6px 12px;border-radius:20px;font-size:13px;font-weight:700;margin-top:12px}
+  .stats{display:flex;gap:18px;margin-top:14px;flex-wrap:wrap}
+  .stat .n{font-size:20px;font-weight:800}
+  .stat .l{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:1px}
+  .bar{height:14px;border-radius:10px;background:#0a1228;overflow:hidden;margin-top:12px;border:1px solid var(--line)}
+  .bar > i{display:block;height:100%;width:0;border-radius:10px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2),var(--good));
+    background-size:200% 100%;animation:shimmer 2.5s linear infinite;transition:width .6s ease}
+  @keyframes shimmer{to{background-position:-200% 0}}
+  .pct{font-weight:800;font-size:15px}
+
+  .now{display:flex;gap:10px;align-items:flex-start;background:#0a1430;border:1px dashed var(--line);
+    border-radius:12px;padding:12px 14px;margin-top:14px}
+  .now .ic{font-size:18px}
+  .now .tx{font-size:13.5px;line-height:1.5;color:#cfe0ff}
+
+  .section-h{display:flex;align-items:center;gap:10px;margin:22px 0 12px}
+  .section-h h2{font-size:15px;margin:0;letter-spacing:.4px}
+  .section-h .cnt{font-size:12px;color:var(--dim)}
+
+  /* penguins */
+  .ice{background:linear-gradient(180deg,#0e1c44,#0a1530);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .penguins{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .empty{color:var(--dim);font-size:13px;padding:8px 2px}
+  .peng{position:relative;background:#0c1838;border:1px solid var(--line);border-radius:14px;padding:14px 12px 12px;
+    text-align:center;overflow:hidden;animation:pop .5s cubic-bezier(.2,1.3,.4,1)}
+  @keyframes pop{from{opacity:0;transform:scale(.6) translateY(12px)}to{opacity:1;transform:none}}
+  .peng .floor{position:absolute;left:0;right:0;bottom:0;height:26px;background:linear-gradient(180deg,transparent,#9fd0ff22);border-top:1px solid #9fd0ff22}
+  .peng .em{font-size:40px;display:inline-block;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
+  .peng.working .em{animation:waddle 1s ease-in-out infinite}
+  @keyframes waddle{0%,100%{transform:rotate(-7deg) translateY(0)}25%{transform:rotate(0) translateY(-3px)}50%{transform:rotate(7deg) translateY(0)}75%{transform:rotate(0) translateY(-3px)}}
+  .peng.done .em{filter:grayscale(.2) drop-shadow(0 6px 8px rgba(0,0,0,.5))}
+  .peng .nm{font-weight:800;margin-top:6px}
+  .peng .rl{font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+  .peng .tk{font-size:12px;color:var(--dim);margin-top:8px;line-height:1.45;min-height:34px}
+  .peng .stt{margin-top:8px;font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:6px;
+    padding:3px 9px;border-radius:20px}
+  .peng.working .stt{background:#10306a;color:var(--accent)}
+  .peng.done .stt{background:#0c3a2a;color:var(--good)}
+  .spin{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.25}}
+
+  /* feed + tasks */
+  .grid2{display:grid;grid-template-columns:1.25fr .9fr;gap:16px}
+  @media(max-width:820px){.grid2{grid-template-columns:1fr}}
+  .feed{max-height:430px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+  .fi{display:flex;gap:10px;padding:7px 6px;border-bottom:1px solid #16244e;font-size:13px;animation:slidein .35s ease}
+  @keyframes slidein{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+  .fi .fic{flex:0 0 20px;text-align:center}
+  .fi .ft{line-height:1.45;word-break:break-word;color:#d5e3ff}
+  .fi .fts{flex:0 0 auto;color:#5d6f9c;font-size:11px;margin-left:auto;padding-left:8px}
+  .fi.narration .ft{color:#fff}
+  .fi.summon .ft{color:#a9f0ff}
+  .fi.done .ft{color:#9af0cc}
+  .fi.human .ft{color:var(--warn);font-weight:700}
+  .fi.error .ft{color:var(--bad)}
+
+  .tasks{max-height:430px;overflow:auto;display:flex;flex-direction:column;gap:7px}
+  .tk-row{display:flex;align-items:center;gap:10px;background:#0c1530;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .tk-row .ts{flex:0 0 auto;font-size:14px}
+  .tk-row .tt{font-size:13px;flex:1}
+  .tk-row .tr{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+  .st-done{color:var(--good)} .st-in_progress{color:var(--accent)} .st-blocked{color:var(--bad)} .st-pending{color:var(--dim)}
+
+  .human-banner{display:none;align-items:center;gap:14px;background:linear-gradient(90deg,#3a0f1c,#5a1430);
+    border:1px solid var(--bad);border-radius:14px;padding:14px 18px;margin-bottom:16px;animation:flash 1.6s infinite}
+  @keyframes flash{50%{border-color:#ff9db0;box-shadow:0 0 24px rgba(255,107,139,.35)}}
+  .human-banner.show{display:flex}
+  .human-banner .hb-em{font-size:30px}
+  .human-banner .hb-t{font-weight:800;font-size:15px}
+  .human-banner .hb-s{color:#ffd0da;font-size:13px;margin-top:2px}
+
+  .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+  .toolbar .sp{flex:1}
+  .ready{display:none;background:linear-gradient(180deg,#0c3a2a,#0e2c46);border:1px solid var(--good);
+    border-radius:16px;padding:18px;margin-bottom:16px}
+  .ready.show{display:block}
+  .ready-head{display:flex;align-items:center;gap:12px}
+  .ready-entry{margin:12px 0 4px;font-size:13px;color:#cfe0ff}
+  .ready-entry code{background:#0a1228;border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:12.5px}
+  .ready .row{margin-top:12px}
+  .ready-instr{margin-top:14px;background:#0a1228;border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;font-size:13px;line-height:1.55;color:#d5e3ff;white-space:pre-wrap;max-height:260px;overflow:auto}
+  .btn.go{background:linear-gradient(180deg,#7dffb0,var(--good));color:#06281a}
+  .note{font-size:12px;color:var(--dim);margin-top:6px}
+  .ready-howto{margin-top:12px}
+  .ready-howto > summary{cursor:pointer;font-size:13px;font-weight:700;color:#aef0c8;
+    list-style:none;padding:8px 10px;background:#0a1228;border:1px solid var(--line);border-radius:9px;user-select:none}
+  .ready-howto > summary::-webkit-details-marker{display:none}
+  .ready-howto > summary:before{content:"▸ ";color:var(--good)}
+  .ready-howto[open] > summary:before{content:"▾ "}
+  .ready-howto .ready-instr{margin-top:8px}
+</style>
+</head>
+<body>
+<div id="snow"></div>
+<div class="wrap">
+  <header class="top">
+    <div class="logo">🐧</div>
+    <div class="title">Agent1 Control Room<small>Autonomous Project Supervisor</small></div>
+    <div class="live"><span class="dot" id="liveDot"></span><span id="liveTxt">connecting…</span></div>
+  </header>
+
+  <!-- reachability warning: page loaded but live requests are blocked -->
+  <div class="file-warn" id="reachWarn">
+    <b>⚠ The page loaded, but it can't reach the server for live data.</b><br>
+    Top-level navigation works, but this page's <b>fetch / live-stream</b> requests to
+    <code>127.0.0.1</code> are being blocked. This is almost always one of:
+    <ul style="margin:8px 0 0 18px;padding:0">
+      <li>a <b>browser extension</b> (ad-blocker / privacy / security) blocking requests to local addresses — try an <b>Incognito window</b> (extensions off) or a <b>different browser</b>;</li>
+      <li>a <b>corporate proxy</b> not bypassing localhost — try <code>http://localhost:</code> instead of <code>127.0.0.1</code>;</li>
+      <li>the server <b>stopped</b> — check the black <code>run.bat</code> window; if it closed, re-run it and open <code>server.log</code>.</li>
+    </ul>
+  </div>
+
+  <!-- file:// warning -->
+  <div class="file-warn" id="fileWarn">
+    <b>⚠ Please don't open run.html directly.</b><br>
+    This page must be served by the Agent1 server, otherwise it can't talk to the agents
+    (you'll see "reconnecting…" forever). Close this tab and instead
+    <b>double-click run.bat (Windows) or run.command (Mac)</b> — that opens the dashboard the right way.
+  </div>
+
+  <!-- ================= LAUNCH VIEW ================= -->
+  <section id="launch" class="card">
+    <h1>🚀 Launch a project</h1>
+    <p class="sub">Describe what you want built. Agent1 plans it, summons penguin worker agents, installs what it needs, and builds it autonomously — in its own folder.</p>
+
+    <div id="continueBar"></div>
+
+    <div class="tabs">
+      <div class="tab active" data-mode="text">✍️ Type it here</div>
+      <div class="tab" data-mode="file">📄 A file path</div>
+      <div class="tab" data-mode="folder">📁 A folder path</div>
+    </div>
+
+    <div class="field" id="f-text">
+      <label>Project description</label>
+      <textarea id="descText" placeholder="e.g. Build a CarGuru-style portal for browsing and selling used cars: listings with photos, search & filters, seller accounts, and an admin dashboard."></textarea>
+      <div class="hint">Great for small/medium ideas — just write it here. The more detail, the better.</div>
+    </div>
+
+    <div class="field" id="f-path" style="display:none">
+      <label id="pathLabel">Path to your description file</label>
+      <input type="text" id="descPath" placeholder="C:\path\to\my-idea.md" />
+      <div class="hint">Paste the full path. Its contents are copied into the new project folder (the original is left untouched).</div>
+    </div>
+
+    <div class="field">
+      <label>Project name (folder) — optional</label>
+      <input type="text" id="projName" placeholder="auto — e.g. carguru" />
+      <div class="hint">Becomes <code>projects/&lt;name&gt;/</code>. Leave blank to auto-name from your description.</div>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="launchBtn">🐧 Launch &amp; watch</button>
+      <span class="muted" id="modelTag"></span>
+    </div>
+    <div class="err" id="launchErr"></div>
+
+    <div class="projects" id="projectsWrap" style="display:none">
+      <h3>Or resume an existing project</h3>
+      <div class="plist" id="plist"></div>
+    </div>
+  </section>
+
+  <!-- ================= DASHBOARD VIEW ================= -->
+  <section id="dash">
+    <div class="toolbar">
+      <button class="btn ghost" id="backBtn">← New / other project</button>
+      <button class="btn ghost" id="openFolderBtn">📂 Open project folder</button>
+      <div class="sp"></div>
+      <button class="btn danger" id="stopBtn">■ Stop</button>
+    </div>
+
+    <div class="human-banner" id="humanBanner">
+      <div class="hb-em">🙋</div>
+      <div>
+        <div class="hb-t">HUMAN NEEDED — God Mode</div>
+        <div class="hb-s" id="humanSub">Some steps need you. Open HUMAN_TODO.md in the project folder, do the [ ] items, then click Resume.</div>
+      </div>
+    </div>
+
+    <div class="ready" id="readyPanel">
+      <div class="ready-head">
+        <div style="font-size:30px">🎉</div>
+        <div><div class="hb-t">Your project is ready!</div><div class="hb-s" id="readySub"></div></div>
+      </div>
+      <div class="ready-entry" id="readyEntry"></div>
+      <div class="row" id="readyBtns"></div>
+      <div class="ready-instr" id="readyInstr"></div>
+      <details class="ready-howto" id="readyHowtoWrap" style="display:none">
+        <summary>📖 Full step-by-step guide (HOW_TO_RUN.md)</summary>
+        <div class="ready-instr" id="readyHowto"></div>
+      </details>
+    </div>
+
+    <div class="hero">
+      <div class="card">
+        <div class="pname" id="projName2">—</div>
+        <div class="pgoal" id="projGoal"></div>
+        <div class="phase-chip">🧭 <span id="phaseTxt">—</span></div>
+        <div class="bar"><i id="barFill"></i></div>
+        <div class="row" style="margin-top:8px"><span class="pct" id="pctTxt">0%</span><span class="muted" id="taskCount"></span></div>
+      </div>
+      <div class="card">
+        <div class="stats">
+          <div class="stat"><div class="n" id="sIter">0</div><div class="l">Iteration</div></div>
+          <div class="stat"><div class="n" id="sPeng">0</div><div class="l">Penguins</div></div>
+          <div class="stat"><div class="n" id="sWork">0</div><div class="l">Working</div></div>
+          <div class="stat"><div class="n" id="sElapsed">0:00</div><div class="l">Elapsed</div></div>
+        </div>
+        <div class="now"><div class="ic">💬</div><div class="tx" id="nowTxt">Waiting for the Supervisor…</div></div>
+      </div>
+    </div>
+
+    <div class="section-h"><h2>🐧 Penguin agents</h2><span class="cnt" id="pengCnt"></span></div>
+    <div class="ice"><div class="penguins" id="penguins"><div class="empty">No penguins summoned yet — the Supervisor is planning…</div></div></div>
+
+    <div class="section-h"><h2>📡 Live activity &amp; task ledger</h2></div>
+    <div class="grid2">
+      <div class="card"><div class="feed" id="feed"></div></div>
+      <div class="card"><div class="tasks" id="tasks"><div class="empty">No tasks yet.</div></div></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+  // ---------- snow ----------
+  var snow=document.getElementById('snow');
+  for(var i=0;i<40;i++){
+    var f=document.createElement('div');f.className='flake';f.textContent='❄';
+    f.style.left=(Math.random()*100)+'%';
+    f.style.fontSize=(8+Math.random()*14)+'px';
+    f.style.animationDuration=(6+Math.random()*10)+'s';
+    f.style.animationDelay=(-Math.random()*12)+'s';
+    f.style.opacity=(0.2+Math.random()*0.5);
+    snow.appendChild(f);
+  }
+
+  var S={mode:'text'};
+  var lastFeedId=0, renderedAgents={}, startedAt=0, timer=null;
+
+  // ---------- launch tabs ----------
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.onclick=function(){
+      document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active')});
+      t.classList.add('active');
+      S.mode=t.dataset.mode;
+      document.getElementById('f-text').style.display = S.mode==='text'?'block':'none';
+      document.getElementById('f-path').style.display = S.mode==='text'?'none':'block';
+      document.getElementById('pathLabel').textContent = S.mode==='folder'?'Path to your description folder':'Path to your description file';
+      document.getElementById('descPath').placeholder = S.mode==='folder'?'C:\\path\\to\\idea-folder':'C:\\path\\to\\my-idea.md';
+    };
+  });
+
+  function esc(s){return String(s==null?'':s).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]});}
+  function timeStr(ms){var s=Math.floor(ms/1000);var m=Math.floor(s/60);s=s%60;var h=Math.floor(m/60);m=m%60;
+    return (h?h+':':'')+(h?String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0');}
+
+  // ---------- launch / resume ----------
+  document.getElementById('launchBtn').onclick=function(){
+    var err=document.getElementById('launchErr');err.textContent='';
+    var body={mode:S.mode,name:document.getElementById('projName').value.trim()};
+    if(S.mode==='text'){
+      body.description=document.getElementById('descText').value.trim();
+      if(!body.description){err.textContent='Please write a project description first.';return;}
+    }else{
+      body.srcPath=document.getElementById('descPath').value.trim().replace(/^["']|["']$/g,'');
+      if(!body.srcPath){err.textContent='Please enter a path.';return;}
+    }
+    this.disabled=true;this.textContent='🐧 Launching…';
+    var self=this;
+    fetch('/api/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+      .then(function(r){return r.json()})
+      .then(function(j){ if(!j.ok){err.textContent=j.error||'Failed to start.';self.disabled=false;self.textContent='🐧 Launch & watch';} })
+      .catch(function(e){err.textContent='Could not reach the server: '+e.message;self.disabled=false;self.textContent='🐧 Launch & watch';});
+  };
+  document.getElementById('stopBtn').onclick=function(){
+    if(!confirm('Stop the Supervisor? You can resume later — nothing is lost (state is on disk).'))return;
+    fetch('/api/stop',{method:'POST'});
+  };
+  document.getElementById('backBtn').onclick=function(){ showLaunch(); loadProjects(); };
+
+  var curProjectSlug=null;
+  document.getElementById('openFolderBtn').onclick=function(){
+    if(!curProjectSlug)return;
+    fetch('/api/open-folder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:curProjectSlug})});
+  };
+
+  // ---------- "project ready" panel ----------
+  var readyLoadedFor=null;
+  function loadReady(slug){
+    if(readyLoadedFor===slug)return; readyLoadedFor=slug;
+    fetch('/api/launch-info?slug='+encodeURIComponent(slug)).then(function(r){return r.json()}).then(function(j){
+      var info=j.info||{};
+      var entry=document.getElementById('readyEntry');
+      var btns=document.getElementById('readyBtns');
+      var instr=document.getElementById('readyInstr');
+      entry.innerHTML = info.entry ? ('▸ Start with this file: <code>'+esc(info.entry)+'</code>') : '';
+      btns.innerHTML='';
+
+      // Short instructions; fall back to the full HOW_TO_RUN.md guide.
+      var howWrap=document.getElementById('readyHowtoWrap');
+      var how=document.getElementById('readyHowto');
+      var hasHowto=info.howto_md && info.howto_md.trim();
+      if(info.human_instructions && info.human_instructions.trim()){
+        instr.textContent=info.human_instructions; instr.style.display='block';
+      } else if(hasHowto){
+        instr.style.display='none'; // the guide below is the instructions
+      } else {
+        instr.textContent='Open the project folder and read README.md / HOW_TO_RUN.md.'; instr.style.display='block';
+      }
+      if(hasHowto){
+        how.textContent=info.howto_md;
+        howWrap.style.display='block';
+        howWrap.open = !(info.human_instructions && info.human_instructions.trim()); // open by default if it's the only guide
+      } else {
+        howWrap.style.display='none';
+      }
+      // Always: open folder
+      var of=document.createElement('button');of.className='btn ghost';of.textContent='📂 Open project folder';
+      of.onclick=function(){fetch('/api/open-folder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:slug})});};
+      btns.appendChild(of);
+      // Launchable actions
+      if(info.launchable && info.kind==='web-static' && info.open_path){
+        var ob=document.createElement('button');ob.className='btn go';ob.textContent='🌐 Open the website';
+        ob.onclick=function(){fetch('/api/launch-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:slug})}).then(function(r){return r.json()}).then(function(x){ if(x.opened) window.open(x.opened,'_blank'); });};
+        btns.appendChild(ob);
+      } else if(info.launchable && info.start && info.start.length){
+        var lb=document.createElement('button');lb.className='btn go';lb.textContent='🚀 Launch project';
+        lb.onclick=function(){
+          lb.disabled=true;lb.textContent='🚀 Starting…';
+          fetch('/api/launch-run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:slug})})
+            .then(function(r){return r.json()}).then(function(x){
+              setTimeout(function(){lb.disabled=false;lb.textContent='🚀 Launch project';},8000);
+            });
+        };
+        btns.appendChild(lb);
+        var n=document.createElement('div');n.className='note';n.style.flexBasis='100%';
+        n.textContent='A new window will open and start your project'+(info.open_url?', then your browser opens '+info.open_url+'.':'.')+' The first start can take a minute.';
+        btns.appendChild(n);
+      } else {
+        var n2=document.createElement('div');n2.className='note';n2.style.flexBasis='100%';
+        n2.textContent='This project isn’t a one-click app — follow the steps above to use it.';
+        btns.appendChild(n2);
+      }
+    }).catch(function(){});
+  }
+
+  function resume(slug){
+    fetch('/api/resume',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:slug})})
+      .then(function(r){return r.json()})
+      .then(function(j){ if(!j.ok) alert(j.error||'Could not resume.'); });
+  }
+
+  function ago(ms){
+    if(!ms) return 'never';
+    var s=Math.floor((Date.now()-ms)/1000);
+    if(s<60) return 'just now';
+    var m=Math.floor(s/60); if(m<60) return m+' min ago';
+    var h=Math.floor(m/60); if(h<24) return h+' hr ago';
+    var d=Math.floor(h/24); return d+' day'+(d>1?'s':'')+' ago';
+  }
+  function statusBadge(p){
+    if(p.status==='complete') return '<span class="badge done">✓ complete</span>';
+    if(p.status==='running')  return '<span class="badge running">● running now</span>';
+    if(p.status==='interrupted') return '<span class="badge interrupted">⏸ interrupted · '+(p.progress||0)+'% ('+(p.done||0)+'/'+(p.total||0)+')</span>';
+    return '<span class="badge">not started yet</span>';
+  }
+
+  function loadProjects(){
+    fetch('/api/projects').then(function(r){return r.json()}).then(function(j){
+      var wrap=document.getElementById('projectsWrap'),list=document.getElementById('plist');
+      var cont=document.getElementById('continueBar');cont.innerHTML='';
+      var ps=(j.projects||[]);
+      if(!ps.length){wrap.style.display='none';return;}
+
+      // "Continue most recent" — the latest project that isn't finished
+      var latest=ps.find(function(p){return p.status!=='complete';})||ps[0];
+      if(latest){
+        var c=document.createElement('div');c.className='continue-card';
+        c.innerHTML='<div class="cc-em">⏵</div><div><div class="cc-t">Continue: '+esc(latest.name)+
+          ' <span class="muted" style="font-weight:500">('+(latest.progress||0)+'% · last active '+ago(latest.updatedAt)+')</span></div>'+
+          '<div class="cc-s">📂 '+esc(latest.path)+'</div></div><div class="sp"></div>'+
+          '<button class="btn" id="contBtn">Resume work</button>';
+        cont.appendChild(c);
+        document.getElementById('contBtn').onclick=function(){resume(latest.slug);};
+      }
+
+      wrap.style.display='block';list.innerHTML='';
+      ps.forEach(function(p){
+        var d=document.createElement('div');d.className='pcard';
+        d.innerHTML='<div class="pn">'+esc(p.name)+'</div>'+
+          '<div class="mini"><i style="width:'+(p.progress||0)+'%"></i></div>'+
+          statusBadge(p)+
+          '<div class="ptime">🕒 last active '+ago(p.updatedAt)+'</div>'+
+          '<div class="ppath">📂 '+esc(p.path)+'</div>';
+        d.title='Click to resume '+p.name;
+        d.onclick=function(){resume(p.slug);};
+        list.appendChild(d);
+      });
+    }).catch(function(){});
+  }
+
+  function showLaunch(){document.getElementById('launch').style.display='block';document.getElementById('dash').style.display='none';}
+  function showDash(){document.getElementById('launch').style.display='none';document.getElementById('dash').style.display='block';}
+
+  // ---------- render dashboard ----------
+  function render(s){
+    document.getElementById('modelTag').textContent='model: '+(s.model||'opus')+' · max '+(s.maxIters||100)+' iterations';
+
+    if(!s.active){ showLaunch(); return; }
+    showDash();
+
+    var p=s.project||{};
+    document.getElementById('projName2').textContent=p.name||p.slug||'Project';
+    document.getElementById('projGoal').textContent=p.goal? p.goal : ('projects/'+(p.slug||''));
+    document.getElementById('phaseTxt').textContent=s.phase||'—';
+    document.getElementById('barFill').style.width=(s.progress||0)+'%';
+    document.getElementById('pctTxt').textContent=(s.progress||0)+'%';
+    var done=(s.tasks||[]).filter(function(t){return t.status==='done'}).length;
+    document.getElementById('taskCount').textContent=(s.tasks&&s.tasks.length)?(done+' / '+s.tasks.length+' tasks done'):'';
+    document.getElementById('sIter').textContent=s.iteration||0;
+    var working=(s.agents||[]).filter(function(a){return a.status==='working'}).length;
+    document.getElementById('sPeng').textContent=(s.agents||[]).length;
+    document.getElementById('sWork').textContent=working;
+    document.getElementById('nowTxt').textContent=s.now||'Waiting for the Supervisor…';
+    document.getElementById('pengCnt').textContent=(s.agents||[]).length?((s.agents.length)+' summoned · '+working+' working'):'';
+
+    // elapsed timer
+    if(s.startedAt && s.startedAt!==startedAt){ startedAt=s.startedAt; if(timer)clearInterval(timer);
+      timer=setInterval(function(){document.getElementById('sElapsed').textContent=timeStr(Date.now()-startedAt);},1000);
+    }
+    if(startedAt) document.getElementById('sElapsed').textContent=timeStr(Date.now()-startedAt);
+
+    // human banner
+    var hb=document.getElementById('humanBanner');
+    if(s.human&&s.human.active){hb.classList.add('show');document.getElementById('humanSub').textContent=s.human.count+' item(s) in HUMAN_TODO.md need you. Do the [ ] items in '+(p.slug?('projects/'+p.slug):'the project folder')+', then click Resume.';}
+    else hb.classList.remove('show');
+
+    // current project for the Open-folder toolbar button
+    curProjectSlug=p.slug||null;
+    document.getElementById('openFolderBtn').style.display = curProjectSlug ? 'inline-flex' : 'none';
+
+    // "ready" panel on completion
+    var rp=document.getElementById('readyPanel');
+    if(s.status==='complete' && p.slug){
+      rp.classList.add('show');
+      document.getElementById('readySub').textContent='Built in projects/'+p.slug+'. '+(s.statusText||'');
+      loadReady(p.slug);
+    } else { rp.classList.remove('show'); }
+
+    var stopped = (s.status!=='running');
+    document.getElementById('stopBtn').style.display = stopped?'none':'inline-flex';
+    document.getElementById('liveDot').classList.toggle('on', s.status==='running');
+    document.getElementById('liveTxt').textContent = s.status==='running'?'live':(s.status||'idle');
+
+    renderPenguins(s.agents||[]);
+    renderTasks(s.tasks||[]);
+    renderFeed(s.feed||[]);
+  }
+
+  function renderPenguins(agents){
+    var box=document.getElementById('penguins');
+    if(!agents.length){return;} // keep placeholder until first summon
+    if(box.querySelector('.empty')) box.innerHTML='';
+    agents.forEach(function(a){
+      var el=renderedAgents[a.id];
+      if(!el){
+        el=document.createElement('div');el.className='peng working';
+        el.innerHTML='<div class="floor"></div><div class="em">🐧</div><div class="nm"></div>'+
+          '<div class="rl"></div><div class="tk"></div><div class="stt"></div>';
+        box.appendChild(el);renderedAgents[a.id]=el;
+      }
+      el.className='peng '+(a.status==='done'?'done':'working');
+      el.querySelector('.nm').textContent=a.name;
+      el.querySelector('.rl').textContent=a.role;
+      el.querySelector('.tk').textContent=a.task;
+      el.querySelector('.stt').innerHTML = a.status==='done'
+        ? '✅ done'
+        : '<span class="spin"></span> working…';
+    });
+  }
+
+  function renderTasks(tasks){
+    var box=document.getElementById('tasks');
+    if(!tasks.length){return;}
+    box.innerHTML='';
+    var icons={done:'✅',in_progress:'⏳',blocked:'⛔',pending:'•'};
+    tasks.forEach(function(t){
+      var r=document.createElement('div');r.className='tk-row';
+      r.innerHTML='<div class="ts st-'+(t.status||'pending')+'">'+(icons[t.status]||'•')+'</div>'+
+        '<div class="tt">'+esc(t.title||t.id)+'</div>'+
+        '<div class="tr">'+esc(t.role||'')+'</div>';
+      box.appendChild(r);
+    });
+  }
+
+  function renderFeed(feed){
+    var box=document.getElementById('feed');
+    var fresh=feed.filter(function(f){return f.id>lastFeedId});
+    if(!fresh.length && lastFeedId>0) return;
+    if(lastFeedId===0) box.innerHTML='';
+    fresh.forEach(function(f){
+      lastFeedId=Math.max(lastFeedId,f.id);
+      var d=document.createElement('div');d.className='fi '+(f.kind||'');
+      var dt=new Date(f.ts);var hh=String(dt.getHours()).padStart(2,'0'),mm=String(dt.getMinutes()).padStart(2,'0'),ss=String(dt.getSeconds()).padStart(2,'0');
+      d.innerHTML='<div class="fic">'+(f.icon||'•')+'</div><div class="ft">'+esc(f.text)+'</div><div class="fts">'+hh+':'+mm+':'+ss+'</div>';
+      box.appendChild(d);
+    });
+    box.scrollTop=box.scrollHeight;
+  }
+
+  // reset client view caches when a brand-new run starts
+  var curSlug=null;
+  function maybeReset(s){
+    var slug=s.project&&s.project.slug;
+    if(slug!==curSlug){ curSlug=slug; lastFeedId=0; renderedAgents={}; readyLoadedFor=null;
+      document.getElementById('penguins').innerHTML='<div class="empty">No penguins summoned yet — the Supervisor is planning…</div>';
+      document.getElementById('feed').innerHTML='';
+      document.getElementById('tasks').innerHTML='<div class="empty">No tasks yet.</div>';
+    }
+  }
+
+  // ---------- file:// guard ----------
+  if(location.protocol==='file:'){
+    document.getElementById('fileWarn').classList.add('show');
+    document.getElementById('launch').style.display='none';
+    document.getElementById('liveTxt').textContent='not served';
+    return; // don't even try to connect — there is no server on file://
+  }
+
+  // ---------- reachability self-test ----------
+  function probe(){
+    fetch('/api/state',{cache:'no-store'}).then(function(r){return r.json()}).then(function(){
+      document.getElementById('reachWarn').classList.remove('show');
+    }).catch(function(){
+      document.getElementById('reachWarn').classList.add('show');
+    });
+  }
+
+  // ---------- SSE ----------
+  var gotData=false;
+  function connect(){
+    var es=new EventSource('/api/events');
+    es.onopen=function(){if(!gotData)document.getElementById('liveTxt').textContent='connected';document.getElementById('reachWarn').classList.remove('show');};
+    es.onmessage=function(e){ gotData=true; document.getElementById('reachWarn').classList.remove('show'); try{var s=JSON.parse(e.data);maybeReset(s);render(s);}catch(_){ } };
+    es.onerror=function(){
+      document.getElementById('liveDot').classList.remove('on');
+      document.getElementById('liveTxt').textContent = gotData ? 'reconnecting…' : 'cannot reach server';
+      probe(); // figure out whether it's the server or the browser blocking requests
+    };
+  }
+  connect();
+  loadProjects();
+  setTimeout(probe, 1500); // if SSE never delivered, this surfaces the reason
+  // refresh the project list periodically while on the launch screen
+  setInterval(function(){ if(document.getElementById('launch').style.display!=='none') loadProjects(); }, 5000);
+})();
+</script>
+</body>
+</html>

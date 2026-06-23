@@ -1,0 +1,88 @@
+============================================================
+  AGENT1  -  HOW TO USE IT  (simple version)
+============================================================
+
+WHAT IT IS
+  You give it a description of what you want built. It then builds
+  the whole thing by itself - writing the code, the documents, and
+  installing any software it needs. It saves its work constantly, so
+  if your computer restarts, it just picks up where it left off.
+
+
+WHAT YOU NEED FIRST (one time)
+  Nothing to install by hand! The FIRST time you run it, it checks for
+  the few tools it needs (Node.js, git, and Claude Code) and installs
+  anything that is missing for you. You may see a Windows/Mac permission
+  popup during install - just click Yes / Allow.
+
+  If it had to install something, it will ask you to close the window and
+  double-click run.bat (Windows) / run.command (Mac) once more - then it
+  continues normally.
+
+  (You will also need to be signed in to Claude Code the first time. If a
+   project run says it needs sign-in, the black window will tell you what
+   to type.)
+
+  TIP: You can either type your idea straight into the dashboard, or write
+  it in a simple text file (e.g. my-idea.txt) and point to it. The more
+  detail, the better.
+
+
+HOW TO START  (Step 1)
+  WINDOWS:  Double-click  ->  run.bat
+  MAC:      Double-click  ->  run.command
+            (If the Mac says it cannot open it, see "MAC NOTE" below.)
+
+  A small black window opens AND your web browser opens a colorful
+  "Control Room" dashboard. You do everything in the browser:
+  - TYPE your idea right in the box (best for small ideas), OR paste the
+    location of a file/folder that has your idea in it.
+  - Click "Launch & watch".
+  - That is it. After that it works on its own. You just watch the little
+    penguins build your project. Leave it running.
+
+  Your finished project appears in a NEW folder inside "projects"
+  (for example: projects\carguru), so it never mixes with these files.
+
+
+HOW TO CONTINUE LATER  (Step 2 - if you closed it or restarted)
+  Just DOUBLE-CLICK the same file again (run.bat / run.command). The
+  Control Room opens; at the bottom you'll see your project listed under
+  "resume an existing project" - click it to continue. Nothing is lost.
+
+
+IF THE AGENT NEEDS YOUR HELP
+  Sometimes only a human can do a step (like creating an online account
+  or getting a password/key). When that happens a big red flashing
+  "HUMAN NEEDED" banner appears at the top of the Control Room.
+
+  When you see it:
+  1. Open the file named  HUMAN_TODO.md  (it appears in your project
+     folder, inside "projects"). Open it with Notepad (Windows) or
+     TextEdit (Mac).
+  2. It has easy, numbered steps written for a non-technical person.
+     Follow them.
+  3. When you finish a step, change its  [ ]  to  [x]  and save the file.
+  4. In the Control Room, click your project's "Resume" button (or just
+     re-open run.bat / run.command and resume it).
+
+  Only Agent1 (the "head agent") ever asks you for anything. You only
+  ever deal with it.
+
+
+WHEN IS IT DONE?
+  When you see a big "DONE. Your project is finished." message. Your
+  finished project is in the same folder as your idea file.
+
+
+MAC NOTE (first time only)
+  If double-clicking run.command shows a security warning:
+  - Right-click (or Control-click) run.command  ->  Open  ->  Open.
+  You only have to do this once.
+
+
+IMPORTANT / SAFETY
+  This agent can install software and run commands on this computer by
+  itself (that is what makes it automatic). Only use it on a computer
+  you trust. Everything it does is recorded, so you can always look back.
+============================================================
