@@ -1,0 +1,9 @@
+# Normalize line endings so the launchers work on every OS.
+* text=auto eol=lf
+
+# Windows batch files need CRLF.
+*.bat text eol=crlf
+
+# Shell scripts / Mac launchers must stay LF (CRLF breaks the shebang).
+*.sh       text eol=lf
+*.command  text eol=lf
