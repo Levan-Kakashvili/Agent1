@@ -6,3 +6,7 @@
 
 # This session's local Claude Code permissions (not part of the product)
 /.claude/
+
+# Desktop-app build output and dependencies
+/node_modules/
+/dist/

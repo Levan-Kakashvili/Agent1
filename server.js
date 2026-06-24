@@ -21,14 +21,20 @@ const { spawn } = require('child_process');
 const SCRIPT_DIR = __dirname;
 const PROMPT_FILE = path.join(SCRIPT_DIR, 'supervisor_prompt.md');
 const HTML_FILE = path.join(SCRIPT_DIR, 'run.html');
-const PROJECTS_DIR = path.join(SCRIPT_DIR, 'projects');
+// Where built projects live and where we write logs. Overridable so the
+// packaged desktop app can point these at a writable user folder (it can't
+// write inside Program Files / the app bundle). Defaults keep the plain
+// `node server.js` behaviour unchanged.
+const PROJECTS_DIR = process.env.AGENT1_PROJECTS_DIR || path.join(SCRIPT_DIR, 'projects');
+const DATA_DIR = process.env.AGENT1_DATA_DIR || SCRIPT_DIR;
+try { fs.mkdirSync(DATA_DIR, { recursive: true }); } catch (_) {}
 
 const MODEL = process.env.CLAUDE_MODEL || 'opus';
 const MAX_ITERS = parseInt(process.env.MAX_ITERS || '100', 10) || 100;
 let PORT = parseInt(process.env.PORT || '4505', 10) || 4505;
 
 // --- persistent log so failures are never invisible ---
-const LOG_FILE = path.join(SCRIPT_DIR, 'server.log');
+const LOG_FILE = path.join(DATA_DIR, 'server.log');
 function slog(s) {
   const line = '[' + new Date().toISOString() + '] ' + s;
   try { console.log(line); } catch (_) {}
@@ -722,6 +728,7 @@ function openBrowser(url) {
   } catch (_) {}
 }
 
+let listenResolve = null;
 function listen(port, attempts) {
   server.once('error', (err) => {
     if (err.code === 'EADDRINUSE' && attempts > 0) {
@@ -736,7 +743,7 @@ function listen(port, attempts) {
   });
   server.listen(port, '127.0.0.1', () => {
     PORT = port;
-    try { fs.writeFileSync(path.join(SCRIPT_DIR, '.agent1_port'), String(port)); } catch (_) {}
+    try { fs.writeFileSync(path.join(DATA_DIR, '.agent1_port'), String(port)); } catch (_) {}
     const url = `http://127.0.0.1:${port}/`;
     slog('============================================================');
     slog('  Agent1 Control Room is LIVE at:  ' + url);
@@ -745,10 +752,20 @@ function listen(port, attempts) {
     slog('============================================================');
     slog('  Leave this window open. Press Ctrl+C to shut down.');
     if (process.env.NO_OPEN !== '1') openBrowser(url);
+    if (listenResolve) { listenResolve(port); listenResolve = null; }
   });
 }
-listen(PORT, 15);
 
-// Heartbeat: proves the process is still alive in server.log (helps diagnose
-// "it exited" reports — if the heartbeat stops, we know when it died).
-setInterval(() => {}, 1 << 30); // keep event loop alive even if all else idle
+// Keep the event loop alive even if everything else is idle.
+setInterval(() => {}, 1 << 30);
+
+// Public API for embedding (e.g. the Electron desktop app):
+//   const { start } = require('./server.js'); const port = await start({ noOpen: true });
+function start(opts = {}) {
+  if (opts.noOpen) process.env.NO_OPEN = '1';
+  return new Promise((resolve) => { listenResolve = resolve; listen(PORT, 15); });
+}
+module.exports = { start };
+
+// Only auto-launch when run directly (node server.js) — not when require()'d.
+if (require.main === module) { start(); }

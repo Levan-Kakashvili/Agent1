@@ -1,0 +1,60 @@
+{
+  "name": "agent1-control-room",
+  "productName": "Agent1 Control Room",
+  "version": "1.0.0",
+  "description": "An app that builds other apps — an autonomous Claude Code Supervisor with a penguin-powered Control Room dashboard.",
+  "main": "electron-main.js",
+  "author": "Levan Kakashvili",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "^28.3.3",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.lkakashv213.agent1",
+    "productName": "Agent1 Control Room",
+    "asar": false,
+    "files": [
+      "electron-main.js",
+      "server.js",
+      "run.html",
+      "supervisor_prompt.md",
+      "setup.bat",
+      "setup.sh",
+      "alert.bat",
+      "alert.sh",
+      "START_HERE.txt",
+      "README.md",
+      "!projects/**",
+      "!dist/**",
+      "!**/server.log",
+      "!**/.agent1_port"
+    ],
+    "win": {
+      "target": ["nsis"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Agent1 Control Room"
+    },
+    "mac": {
+      "target": ["dmg"],
+      "category": "public.app-category.developer-tools"
+    },
+    "linux": {
+      "target": ["AppImage"],
+      "category": "Development"
+    }
+  }
+}

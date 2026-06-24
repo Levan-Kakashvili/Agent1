@@ -13,6 +13,9 @@ lost**.
 | `run.bat` | **Control Room launcher** for **Windows** (opens the dashboard) |
 | `run.command` | **Control Room launcher** for **macOS** (double-click) |
 | `setup.bat` / `setup.sh` | First-run requirement check + auto-install (Node.js, git, Claude CLI) |
+| `electron-main.js` | Desktop-app wrapper (runs the dashboard in a real app window) |
+| `package.json` | Desktop-app build config (electron + electron-builder) |
+| `.github/workflows/build-installers.yml` | CI that builds the Windows `.exe` and macOS `.dmg` |
 | `server.js` | Local bridge: serves the dashboard, runs the Supervisor loop, streams live progress |
 | `run.html` | The **Control Room dashboard** (penguin agents, phases, live progress) |
 | `run.sh` | Headless terminal launcher for **macOS / Linux** (no dashboard) |
@@ -54,6 +57,33 @@ or folder you point at is **copied** in (your original is left untouched).
 
 > Prefer the old terminal-only flow? `run.sh` still runs the Supervisor headlessly on
 > macOS/Linux and builds in the description's own folder.
+
+## Install as a desktop app (Windows / macOS)
+
+You can ship Agent1 as a normal installable application (a real window, an icon, a
+Start-menu/Applications entry) instead of running `run.bat`. It's an Electron app.
+
+**Get the installers automatically (recommended — also builds the Mac `.dmg`):**
+1. Push this repo to GitHub (already done if you're reading this there).
+2. Go to the **Actions** tab → **Build installers** → **Run workflow**. (Or push a tag like
+   `v1.0.0` to also publish them to a **Release**.)
+3. Download the `windows-installer` (`.exe`) and `macos-installer` (`.dmg`) artifacts.
+
+**Build locally instead:**
+```bash
+npm install
+npm run dist           # builds for your current OS into ./dist
+# npm run dist:win   /  npm run dist:mac   /  npm run dist:linux
+```
+The installer lands in `./dist/` (e.g. `Agent1 Control Room Setup x.y.z.exe`).
+
+**Notes**
+- The app still needs the **Claude Code CLI** (signed in) and **git** on the machine — the
+  installer can't bundle Claude Code. The app checks for them on launch and points the user
+  to the downloads if missing.
+- Built projects are saved to **Documents → `Agent1 Projects`** (the app bundle is read-only).
+- Builds are **unsigned**, so first launch shows a SmartScreen (Windows) / Gatekeeper (macOS)
+  warning — choose "Run anyway" / right-click → Open. Add code-signing certs later to remove it.
 
 ## What it does automatically
 
